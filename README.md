@@ -33,4 +33,5 @@ All five kernels correct; top-1 agreement 99.59% (limit 98%), mean KL 9.5e-4. Sc
 - Stochastic rounding: Gupta et al. (2015).
 - The organisers' handout: gdnbench model code (prefill layers called directly) and the conv state tile layout from examples/triton_conv_decode.
 - PyTorch scaled_dot_product_attention and cuBLAS matmuls in prefill.
-- The code was written with help from Claude, an AI assistant.
+
+
