@@ -24,8 +24,8 @@ The design document is `DESIGN.md`.
 ## Switches (top of fast_backbone.py)
 `USE_CUDA_GRAPH`, `MERGE_PROJ` ("auto": on with 12 GB or more), `INT8_DECODE`, `INT8_HEAD`, `STATE_BF16`. All are on in the submitted version.
 
-## Results (Modal NVIDIA A10G, organisers' evaluate.py, Dec 27)
-All five kernels correct; top-1 agreement 99.59% (limit 98%), mean KL 9.5e-4. Scored whole-model scenarios 3.4x to 6.8x faster than the baseline. The scoring GPU is an L4; no L4 was free on Modal when these were measured.
+## Results (Modal NVIDIA A10G, organisers' evaluate.py, Jan 1)
+All five kernels correct; top-1 agreement 99.53% (limit 98%), mean KL 9.5e-4. Scored whole-model scenarios 3.5x to 6.8x faster than the baseline. The scoring GPU is an L4; no L4 was free on Modal when these were measured.
 
 ## Credits
 - Chunkwise Gated DeltaNet algorithm: Yang, Kautz and Hatamizadeh, Gated Delta Networks (2024), and Yang et al. (2024).
@@ -33,5 +33,3 @@ All five kernels correct; top-1 agreement 99.59% (limit 98%), mean KL 9.5e-4. Sc
 - Stochastic rounding: Gupta et al. (2015).
 - The organisers' handout: gdnbench model code (prefill layers called directly) and the conv state tile layout from examples/triton_conv_decode.
 - PyTorch scaled_dot_product_attention and cuBLAS matmuls in prefill.
-
-

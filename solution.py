@@ -142,6 +142,23 @@ _gdn_cfg = {}
 
 
 @triton.jit
+def _tri_inv(A, i, BT: tl.constexpr):
+    eye = tl.where(i[:, None] == i[None, :], 1.0, 0.0)
+    A8 = tl.where((i[:, None] // 8) == (i[None, :] // 8), A, 0.0)
+    P = tl.dot(A8, A8, input_precision="ieee")
+    X = tl.dot(eye - A8, eye + P, input_precision="ieee")
+    P = tl.dot(P, P, input_precision="ieee")
+    X = tl.dot(X, eye + P, input_precision="ieee")
+    for lvl in tl.static_range(3):
+        if BT > (8 << lvl):
+            s = 8 << lvl
+            O = tl.where(((i[:, None] // (2 * s)) == (i[None, :] // (2 * s))) & ((i[:, None] // s) != (i[None, :] // s)),
+                         A, 0.0)
+            X = X - tl.dot(X, tl.dot(O, X, input_precision="ieee"), input_precision="ieee")
+    return X
+
+
+@triton.jit
 def _gdn_chunk_prep(qkv_ptr, a_ptr, b_ptr, alog_ptr, dtb_ptr, w_ptr, u_ptr, qd_ptr, kd_ptr, attn_ptr, gl_ptr, T, NT,
                     H: tl.constexpr, D: tl.constexpr, BT: tl.constexpr, PREC: tl.constexpr):
     c = tl.program_id(0)
@@ -171,11 +188,7 @@ def _gdn_chunk_prep(qkv_ptr, a_ptr, b_ptr, alog_ptr, dtb_ptr, w_ptr, u_ptr, qd_p
     A = tl.dot(kb, tl.trans(k), input_precision=PREC) * decay
     A = tl.where(i[:, None] > i[None, :], A, 0.0)
     attn = tl.dot(q, tl.trans(k), input_precision=PREC) * decay
-    Tinv = tl.zeros([BT, BT], dtype=tl.float32)
-    for r in range(BT):
-        a_r = tl.sum(tl.where(i[:, None] == r, A, 0.0), axis=0)
-        new = tl.where(i == r, 1.0, 0.0) - tl.sum(a_r[:, None] * Tinv, axis=0)
-        Tinv = tl.where(i[:, None] == r, new[None, :], Tinv)
+    Tinv = _tri_inv(A, i, BT)
     egc = tl.exp(gc)
     u = tl.dot(Tinv, v * beta[:, None], input_precision=PREC)
     w = tl.dot(Tinv, kb * egc[:, None], input_precision=PREC)
@@ -256,11 +269,7 @@ def _gdn_fused(qkv_ptr, a_ptr, b_ptr, alog_ptr, dtb_ptr, o_ptr, s_ptr, T, NT,
         kb = k * beta[:, None]
         A = tl.where(strict, tl.dot(kb, tl.trans(k), input_precision=PREC) * decay, 0.0)
         attn = tl.dot(q, tl.trans(k), input_precision=PREC) * decay
-        Tinv = tl.zeros([BT, BT], dtype=tl.float32)
-        for r in range(BT):
-            a_r = tl.sum(tl.where(i[:, None] == r, A, 0.0), axis=0)
-            new = tl.where(i == r, 1.0, 0.0) - tl.sum(a_r[:, None] * Tinv, axis=0)
-            Tinv = tl.where(i[:, None] == r, new[None, :], Tinv)
+        Tinv = _tri_inv(A, i, BT)
         egc = tl.exp(gc)
         u = tl.dot(Tinv, v * beta[:, None], input_precision=PREC)
         w = tl.dot(Tinv, kb * egc[:, None], input_precision=PREC)
