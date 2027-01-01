@@ -83,4 +83,4 @@ Ours: Dec 27, final code. Baselines: Dec 24, same GPU type.
 - conv1d_decode state tile layout: organisers' triton_conv_decode example.
 - Organisers' gdnbench model code for prefill layers; PyTorch SDPA and cuBLAS for prefill attention and large matrix products.
 - Stochastic rounding: Gupta et al., "Deep Learning with Limited Numerical Precision" (2015).
-- The code was written with help from Claude, an AI assistant.
+
